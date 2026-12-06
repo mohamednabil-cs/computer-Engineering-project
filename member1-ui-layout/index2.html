@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>نظام إدارة المعارض — بالمتر VIP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/exhibitions.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="brand-box">
+          <div>
+            <div class="brand-title">🏛️ بالمتر VIP — إدارة المعارض</div>
+            <div class="brand-sub">الريسبشن • سيلز القعدة • الإدارة</div>
+          </div>
+        </div>
+        <div class="header-controls">
+          <span
+            id="activeModeBadge"
+            class="badge-gold"
+            style="display: none; padding: 5px 10px"
+          ></span>
+          <span id="syncStatusBadge" class="sync-badge syncing">
+            ⏳ جاري المزامنة...
+          </span>
+          <button
+            class="btn btn-outline"
+            style="padding: 6px 10px; font-size: 0.78rem"
+            onclick="manualFullSync()"
+          >
+            🔄 تحديث لايف
+          </button>
+          <button
+            id="switchModeBtn"
+            class="btn btn-danger"
+            style="display: none; padding: 6px 10px; font-size: 0.78rem"
+            onclick="logoutAndReturnToLanding()"
+          >
+            🚪 تغيير الوضع
+          </button>
+        </div>
+      </header>
+
+      <!-- Exhibition Selector Bar -->
+      <section class="exhibition-bar mobile-container" id="exhibitionBarSection">
+        <div class="exh-bar-header" onclick="toggleExhibitionListDrawer()">
+          <div style="font-size: 0.88rem; font-weight: 900; color: var(--gold)">
+            📍 المعرض الحالي:
+            <span id="currentExhHeaderName" style="color: #fff"></span>
+          </div>
+          <span
+            id="exhDrawerToggleBtn"
+            style="
+              font-size: 0.76rem;
+              font-weight: 800;
+              color: var(--primary);
+              background: rgba(6, 182, 212, 0.12);
+              padding: 3px 9px;
+              border-radius: 6px;
+            "
+          >
+            تغيير المعرض ▾
+          </span>
+        </div>
+        <div id="exhibitionPills" class="exh-pills-stacked"></div>
+      </section>
+
+      <!-- 0. LANDING SCREEN -->
+      <section id="landingScreen" class="landing-wrapper">
+        <div class="landing-title-box">
+          <h2>اختر قسم التشغيل — <span id="landingExhName"></span></h2>
+          <p>
+            مربوط مباشرة بقاعدة بيانات السحابة لتحديث الحضور والقعدات والآراء لحظة بلحظة
+          </p>
+        </div>
+
+        <div class="mode-cards-grid">
+          <div
+            class="mode-big-card reception-card"
+            onclick="openPasswordModal('RECEPTION')"
+          >
+            <div class="mode-card-info">
+              <h3 style="color: var(--primary)">🛎️ 1. دخول الريسبشن</h3>
+              <p>
+                خطوات متسلسلة سريعة، منع تكرار العميل، إصدار كود تلقائي لغير
+                المدعوين، وكارت العميل باللمس.
+              </p>
+            </div>
+            <div class="mode-card-arrow" style="color: var(--primary)">🔒</div>
+          </div>
+
+          <div
+            class="mode-big-card sales-card"
+            onclick="openPasswordModal('SALES')"
+          >
+            <div class="mode-card-info">
+              <h3 style="color: var(--success)">💼 2. دخول سيلز القعدة</h3>
+              <p>
+                تسجيل القعدة تلقائياً، بيانات المشروع والمساحة للشراء والحجز، وعرض
+                آراء من سبقك.
+              </p>
+            </div>
+            <div class="mode-card-arrow" style="color: var(--success)">🔒</div>
+          </div>
+
+          <div
+            class="mode-big-card admin-card"
+            onclick="openPasswordModal('ADMIN')"
+          >
+            <div class="mode-card-info">
+              <h3 style="color: var(--gold)">👑 3. دخول الإدارة الشاملة</h3>
+              <p>
+                6 صفحات متكاملة: الرادار الحي، الغائبين، المبيعات والحجوزات،
+                تصدير PDF بالعرض وإكسيل، وإحصائيات السيلز.
+              </p>
+            </div>
+            <div class="mode-card-arrow" style="color: var(--gold)">🔑</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. RECEPTION MODE -->
+      <section id="receptionScreen" class="mobile-container" style="display: none">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              🛎️ كارت استقبال عميل —
+              <span class="active-exh-label" style="color: var(--gold)"></span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline"
+              style="padding: 5px 10px; font-size: 0.76rem"
+              onclick="resetReceptionForm()"
+            >
+              ✨ عميل جديد
+            </button>
+          </div>
+
+          <div id="recDuplicateErrorBox" class="duplicate-error-box"></div>
+
+          <!-- STEP 1 -->
+          <div id="recStep1" class="step-accordion active-step">
+            <div class="step-header" onclick="goToReceptionStep(1)">
+              <div class="step-header-title">
+                <span>1️⃣ بيانات العميل أو الدعوة</span>
+              </div>
+              <span
+                id="recStep1Badge"
+                class="step-summary-badge"
+                style="display: none"
+              ></span>
+            </div>
+            <div class="step-body">
+              <label class="form-label"
+                >ابحث بكود الدعوة أو رقم الموبايل أو الاسم:</label
+              >
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                  margin-bottom: 6px;
+                "
+              >
+                <input
+                  type="text"
+                  id="recLookupInput"
+                  class="form-control"
+                  placeholder="🔍 اكتب كود الدعوة (مثال: 7004) أو الرقم أو الاسم..."
+                  oninput="handleReceptionLookup()"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline btn-block"
+                  style="padding: 9px; font-size: 0.82rem"
+                  onclick="enableManualWalkinClient()"
+                >
+                  ➕ عميل جديد ملوش دعوة (إصدار دعوة فورية له)
+                </button>
+              </div>
+
+              <div
+                id="recMatchesDropdown"
+                class="search-matches-list"
+                style="display: none"
+              ></div>
+
+              <div id="recFoundTicketBox" class="info-highlight-box"></div>
+
+              <div
+                id="recManualClientBox"
+                style="
+                  display: none;
+                  background: var(--bg-input);
+                  padding: 12px;
+                  border-radius: 10px;
+                  border: 1.5px solid var(--gold);
+                  margin-top: 8px;
+                "
+              >
+                <div
+                  style="
+                    font-size: 0.83rem;
+                    font-weight: 900;
+                    color: var(--gold);
+                    margin-bottom: 8px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                  "
+                >
+                  <span>🎫 عميل بدون دعوة مسبقة:</span>
+                  <span id="recWalkinGeneratedCodeBadge" class="badge-gold"></span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">اسم العميل الثلاثي *:</label>
+                  <input
+                    type="text"
+                    id="recManualName"
+                    class="form-control"
+                    placeholder="اكتب اسم العميل بالكامل..."
+                    oninput="checkReceptionDuplicateWalkin()"
+                  />
+                </div>
+                <div class="form-group" style="margin-bottom: 10px">
+                  <label class="form-label">رقم موبايل العميل *:</label>
+                  <input
+                    type="tel"
+                    id="recManualPhone"
+                    class="form-control"
+                    dir="ltr"
+                    style="text-align: right"
+                    placeholder="01012345678"
+                    oninput="checkReceptionDuplicateWalkin()"
+                  />
+                </div>
+                <button
+                  type="button"
+                  id="recStep1NextBtn"
+                  class="btn btn-primary btn-block"
+                  onclick="confirmReceptionStep1()"
+                >
+                  التالي: تحديد تقسيمة النص الأول ⬅️
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div id="recStep2" class="step-accordion locked-step">
+            <div class="step-header" onclick="goToReceptionStep(2)">
+              <div class="step-header-title">
+                <span>2️⃣ السيلز المتابع (النص الأول 50%)</span>
+              </div>
+              <span
+                id="recStep2Badge"
+                class="step-summary-badge"
+                style="display: none"
+              ></span>
+            </div>
+            <div class="step-body">
+              <div id="recInvitedOptionsGroup" style="display: none">
+                <label class="form-label" style="color: var(--primary)"
+                  >🎫 العميل له دعوة مسجلة — اختر مستحق النص الأول (50%):</label
+                >
+                <div class="options-stack">
+                  <div
+                    id="recSplitBtnDefault"
+                    class="option-card-btn active"
+                    onclick="setReceptionFirstSplit('DEFAULT')"
+                  >
+                    🏅 السيلز صاحب الدعوة الأصلي
+                  </div>
+                  <div
+                    id="recSplitBtnCustom"
+                    class="option-card-btn"
+                    onclick="setReceptionFirstSplit('CUSTOM')"
+                  >
+                    🗣️ سيلز آخر (العميل فاكر اسمه)
+                  </div>
+                </div>
+              </div>
+
+              <div id="recWalkinOptionsGroup" style="display: none">
+                <label class="form-label" style="color: var(--gold)"
+                  >🆕 العميل ملوش دعوة سابقة — اختر تبعيته للنص الأول (50%):</label
+                >
+                <div class="options-stack">
+                  <div
+                    id="recSplitBtnCompany"
+                    class="option-card-btn active"
+                    onclick="setReceptionFirstSplit('COMPANY')"
+                  >
+                    🏢 عميل شركة (مباشر)
+                  </div>
+                  <div
+                    id="recSplitBtnCompanion"
+                    class="option-card-btn"
+                    onclick="setReceptionFirstSplit('COMPANION')"
+                  >
+                    👥 جاي من طرف عميل حاضر بالمعرض (يتبع نفس السيلز)
+                  </div>
+                </div>
+              </div>
+
+              <div
+                id="recCustomSalesBox"
+                style="
+                  display: none;
+                  background: var(--bg-input);
+                  padding: 10px;
+                  border-radius: 10px;
+                  border: 1px solid var(--primary);
+                  margin-top: 10px;
+                "
+              >
+                <label class="form-label"
+                  >ابحث واختر اسم السيلز اللي العميل فاكره:</label
+                >
+                <input
+                  type="text"
+                  id="recSalesSearchInput"
+                  class="form-control"
+                  placeholder="🔍 اكتب اسم السيلز أو الكود..."
+                  oninput="populateReceptionSalesSelect()"
+                  style="margin-bottom: 8px"
+                />
+                <select
+                  id="recCustomSalesSelect"
+                  class="form-control"
+                  onchange="updateStep2SummaryBadge()"
+                ></select>
+              </div>
+
+              <div
+                id="recCompanionBox"
+                style="
+                  display: none;
+                  background: var(--bg-input);
+                  padding: 10px;
+                  border-radius: 10px;
+                  border: 1.5px solid var(--gold);
+                  margin-top: 10px;
+                "
+              >
+                <label class="form-label" style="color: var(--gold)"
+                  >🔍 ابحث عن العميل الأصلي (يشترط أن يكون دخل المعرض فعلياً):</label
+                >
+                <input
+                  type="text"
+                  id="recCompanionSearchInput"
+                  class="form-control"
+                  placeholder="اكتب اسم أو كود أو رقم العميل اللي جاي من طرفه..."
+                  oninput="handleCompanionClientSearch()"
+                />
+                <div
+                  id="recCompanionMatchesList"
+                  class="search-matches-list"
+                  style="display: none"
+                ></div>
+                <div
+                  id="recSelectedCompanionBox"
+                  class="info-highlight-box"
+                  style="margin-top: 8px; margin-bottom: 0"
+                ></div>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-primary btn-block"
+                style="margin-top: 12px"
+                onclick="confirmReceptionStep2()"
+              >
+                التالي: كارت اهتمامات العميل ⬅️
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div id="recStep3" class="step-accordion locked-step">
+            <div class="step-header" onclick="goToReceptionStep(3)">
+              <div class="step-header-title">
+                <span>3️⃣ كارت العميل والحفظ النهائي بالسحابة</span>
+              </div>
+            </div>
+            <div class="step-body">
+              <div class="survey-section">
+                <div class="survey-title">📍 مهتم بمنطقة (اختر باللمس):</div>
+                <div class="chips-grid">
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'العاصمة الإدارية')"
+                  >
+                    العاصمة الإدارية
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'التجمع الخامس')"
+                  >
+                    التجمع الخامس
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'أكتوبر وزايد')"
+                  >
+                    أكتوبر وزايد
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'الساحل الشمالي')"
+                  >
+                    الساحل الشمالي
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'مدينة نصر')"
+                  >
+                    مدينة نصر
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'area', 'أخرى')"
+                  >
+                    أخرى
+                  </div>
+                </div>
+                <div id="otherAreaWrap" class="other-input-wrap">
+                  <input
+                    type="text"
+                    id="otherAreaInput"
+                    class="form-control"
+                    placeholder="اكتب المنطقة الأخرى (اختياري)..."
+                  />
+                </div>
+              </div>
+
+              <div class="survey-section">
+                <div class="survey-title">🏢 نوع الاستثمار (اختر باللمس):</div>
+                <div class="chips-grid">
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'type', 'تجاري')"
+                  >
+                    🛍️ تجاري
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'type', 'إداري')"
+                  >
+                    🏢 إداري
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'type', 'فندقي')"
+                  >
+                    🏨 فندقي
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'type', 'طبي')"
+                  >
+                    ➕ طبي
+                  </div>
+                  <div
+                    class="touch-chip"
+                    style="grid-column: span 2"
+                    onclick="toggleSurveyChip(this, 'type', 'أخرى')"
+                  >
+                    أخرى
+                  </div>
+                </div>
+                <div id="otherTypeWrap" class="other-input-wrap">
+                  <input
+                    type="text"
+                    id="otherTypeInput"
+                    class="form-control"
+                    placeholder="اكتب نوع الاستثمار الآخر (اختياري)..."
+                  />
+                </div>
+              </div>
+
+              <div class="survey-section">
+                <div class="survey-title">⚙️ النظام المفضل (اختر باللمس):</div>
+                <div class="chips-grid">
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'sys', 'الجمعية العقارية')"
+                  >
+                    👥 الجمعية العقارية
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'sys', 'الوديعة العقارية')"
+                  >
+                    🪙 الوديعة العقارية
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'sys', 'الاستلام الفوري')"
+                  >
+                    🔑 الاستلام الفوري
+                  </div>
+                  <div
+                    class="touch-chip"
+                    onclick="toggleSurveyChip(this, 'sys', 'أخرى')"
+                  >
+                    أخرى
+                  </div>
+                </div>
+                <div id="otherSysWrap" class="other-input-wrap">
+                  <input
+                    type="text"
+                    id="otherSysInput"
+                    class="form-control"
+                    placeholder="اكتب النظام الآخر (اختياري)..."
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">📝 ملاحظات الريسبشن (اختياري):</label>
+                <input
+                  type="text"
+                  id="recNotesInput"
+                  class="form-control"
+                  placeholder="أي ملاحظة سريعة عن العميل..."
+                />
+              </div>
+
+              <button
+                type="button"
+                id="recSubmitBtn"
+                class="btn btn-success btn-block"
+                onclick="submitReceptionCheckin()"
+              >
+                ✅ تسجيل دخول العميل وحفظ الكارت بالسحابة
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SALES CLOSER MODE -->
+      <section id="salesScreen" class="mobile-container" style="display: none">
+        <div
+          class="card"
+          style="
+            padding: 12px 14px;
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.4);
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              cursor: pointer;
+            "
+            onclick="toggleCloserIdentityDrawer()"
+          >
+            <div style="font-size: 0.85rem; font-weight: 900; color: #34d399">
+              👤 سيلز القعدة:
+              <span id="closerActiveNameBadge" style="color: #fff"></span>
+            </div>
+            <span
+              style="
+                font-size: 0.74rem;
+                font-weight: 800;
+                color: var(--gold);
+                background: rgba(245, 158, 11, 0.14);
+                padding: 3px 8px;
+                border-radius: 6px;
+              "
+            >
+              تغيير الاسم ▾
+            </span>
+          </div>
+
+          <div id="closerIdentityDrawer" style="display: none; margin-top: 10px">
+            <input
+              type="text"
+              id="closerSelfSearch"
+              class="form-control"
+              placeholder="🔍 ابحث عن اسمك أو كودك..."
+              oninput="populateCloserSelfSelect()"
+              style="margin-bottom: 8px"
+            />
+            <select
+              id="closerSelfSelect"
+              class="form-control"
+              onchange="onCloserIdentityChange()"
+            ></select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" style="color: var(--success)">
+              🔍 ابحث عن العميل الحاضر لبدء القعدة
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline"
+              style="padding: 4px 10px; font-size: 0.75rem"
+              onclick="clearActiveSalesSessionAndReset()"
+            >
+              ✨ بحث عن عميل آخر
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 6px">
+            <input
+              type="text"
+              id="salesClientSearchInput"
+              class="form-control"
+              placeholder="🔢 اكتب كود العميل (مثال: 7004) أو اسمه أو تليفونه..."
+              oninput="handleSalesSearchInput()"
+            />
+            <div
+              id="salesMatchesList"
+              class="search-matches-list"
+              style="display: none"
+            ></div>
+          </div>
+
+          <div
+            id="salesActiveClientWorkspace"
+            style="display: none; margin-top: 12px"
+          >
+            <div
+              id="salesSittingNowBanner"
+              style="
+                background: rgba(16, 185, 129, 0.16);
+                border: 1.5px solid #10b981;
+                color: #a7f3d0;
+                padding: 10px;
+                border-radius: 10px;
+                margin-bottom: 10px;
+                font-size: 0.82rem;
+                font-weight: 800;
+                text-align: center;
+              "
+            ></div>
+
+            <div
+              id="salesClientProfileCard"
+              style="
+                background: var(--bg-input);
+                border: 1px solid var(--border-light);
+                border-radius: 10px;
+                padding: 11px;
+                margin-bottom: 10px;
+              "
+            ></div>
+
+            <div
+              style="
+                background: var(--bg-input);
+                border: 1px solid var(--border-light);
+                border-radius: 10px;
+                padding: 11px;
+                margin-bottom: 12px;
+              "
+            >
+              <div
+                style="
+                  font-size: 0.83rem;
+                  font-weight: 900;
+                  color: var(--gold);
+                  margin-bottom: 6px;
+                "
+              >
+                💬 آراء وملاحظات السيلز الذين قعدوا مع العميل قبلك:
+              </div>
+              <div
+                id="salesPreviousOpinionsList"
+                class="history-sittings-list"
+              ></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" style="color: var(--gold)"
+                >1. القرار النهائي للقعدة * (إجباري تختار واحد):</label
+              >
+              <div class="options-grid-2" id="salesOutcomeGrid">
+                <div
+                  class="option-card-btn"
+                  data-outcome="💰 اشترى (تعاقد)"
+                  onclick="selectSalesOutcome('💰 اشترى (تعاقد)', this)"
+                >
+                  💰 اشترى (تعاقد)
+                </div>
+                <div
+                  class="option-card-btn"
+                  data-outcome="💳 دفع حجز"
+                  onclick="selectSalesOutcome('💳 دفع حجز', this)"
+                >
+                  💳 دفع حجز
+                </div>
+                <div
+                  class="option-card-btn"
+                  data-outcome="🔥 مهتم وعاوز متابعة"
+                  onclick="selectSalesOutcome('🔥 مهتم وعاوز متابعة', this)"
+                >
+                  🔥 مهتم وعاوز متابعة
+                </div>
+                <div
+                  class="option-card-btn"
+                  data-outcome="🏢 مهتم بمشروع آخر"
+                  onclick="selectSalesOutcome('🏢 مهتم بمشروع آخر', this)"
+                >
+                  🏢 مهتم بمشروع آخر
+                </div>
+                <div
+                  class="option-card-btn"
+                  data-outcome="📅 تواصل لاحقاً"
+                  onclick="selectSalesOutcome('📅 تواصل لاحقاً', this)"
+                >
+                  📅 تواصل لاحقاً
+                </div>
+                <div
+                  class="option-card-btn"
+                  data-outcome="❌ لم يتم (استفسار فقط)"
+                  onclick="selectSalesOutcome('❌ لم يتم (استفسار فقط)', this)"
+                >
+                  ❌ لم يتم (استفسار فقط)
+                </div>
+              </div>
+            </div>
+
+            <div
+              id="salesDealFields"
+              style="
+                display: none;
+                background: rgba(16, 185, 129, 0.08);
+                padding: 12px;
+                border: 1px solid rgba(16, 185, 129, 0.4);
+                border-radius: 10px;
+                margin-bottom: 12px;
+              "
+            >
+              <div
+                style="
+                  font-size: 0.85rem;
+                  font-weight: 900;
+                  color: #34d399;
+                  margin-bottom: 10px;
+                "
+              >
+                🎉 بيانات البيعة (إجباري):
+              </div>
+              <div class="form-group">
+                <label class="form-label">اسم المشروع *:</label>
+                <input
+                  type="text"
+                  id="salesProjectInput"
+                  class="form-control"
+                  placeholder="اكتب اسم المشروع..."
+                  oninput="saveActiveSalesDraftToLocal()"
+                />
+              </div>
+              <div class="form-group" style="margin-bottom: 0">
+                <label class="form-label">المساحة *:</label>
+                <input
+                  type="text"
+                  id="salesAreaInput"
+                  class="form-control"
+                  placeholder="اكتب المساحة..."
+                  oninput="saveActiveSalesDraftToLocal()"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label
+                id="salesNotesLabel"
+                class="form-label"
+                style="color: #f87171"
+                >2. اكتب رأيك / السبب / تفاصيل القعدة * (إجباري):</label
+              >
+              <textarea
+                id="salesSittingNotes"
+                class="form-control"
+                placeholder="اكتب رأيك بالتفصيل: العميل مهتم بإيه، الميزانية، سبب القرار..."
+                oninput="saveActiveSalesDraftToLocal()"
+              ></textarea>
+            </div>
+
+            <button
+              type="button"
+              id="salesSaveFinalBtn"
+              class="btn btn-success btn-block"
+              onclick="submitSalesFinalOutcome()"
+            >
+              ✅ إنهاء القعدة وحفظ قراري بالسحابة
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MASTER ADMIN MODE -->
+      <section id="adminScreen" style="display: none">
+        <div class="admin-global-scope-bar">
+          <div>
+            <label
+              class="form-label"
+              style="font-size: 0.78rem; color: var(--gold)"
+              >📍 المعرض المعروض بالتقارير:</label
+            >
+            <select
+              id="excelExhFilter"
+              class="form-control"
+              style="padding: 9px 12px; font-size: 0.86rem"
+              onchange="onAdminFilterChange()"
+            ></select>
+          </div>
+          <div>
+            <label
+              class="form-label"
+              style="font-size: 0.78rem; color: var(--primary)"
+              >📅 اليوم / التاريخ (للحضور):</label
+            >
+            <select
+              id="excelDateFilter"
+              class="form-control"
+              style="padding: 9px 12px; font-size: 0.86rem"
+              onchange="resetAdminPagesAndRender()"
+            ></select>
+          </div>
+          <div>
+            <label
+              class="form-label"
+              style="font-size: 0.78rem; color: #cbd5e1"
+              >👤 فلتر السيلز (أو الكل مجمع):</label
+            >
+            <select
+              id="excelSalesFilter"
+              class="form-control"
+              style="padding: 9px 12px; font-size: 0.86rem"
+              onchange="onGlobalSalesFilterChange()"
+            ></select>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="label">إجمالي دعوات المعرض</div>
+            <div class="val" id="admKpiInvitations">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">✅ حضروا بالريسبشن</div>
+            <div class="val" id="admKpiAttended" style="color: var(--primary)">
+              0
+            </div>
+          </div>
+          <div
+            class="kpi-card"
+            style="
+              border-color: rgba(239, 68, 68, 0.45);
+              background: rgba(239, 68, 68, 0.06);
+              cursor: pointer;
+            "
+            onclick="switchAdminTab('admTabNotAttended')"
+          >
+            <div class="label" style="color: #fca5a5">📵 غائبين (لم يحضروا)</div>
+            <div class="val" id="admKpiNotAttended" style="color: #f87171">
+              0
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">🟢 قاعدين مع السيلز الآن</div>
+            <div class="val" id="admKpiSittingNow" style="color: #34d399">
+              0
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">إجمالي القعدات المكتملة</div>
+            <div
+              class="val"
+              id="admKpiTotalSittings"
+              style="color: var(--gold)"
+            >
+              0
+            </div>
+          </div>
+          <div
+            class="kpi-card"
+            style="
+              border-color: rgba(16, 185, 129, 0.45);
+              background: rgba(16, 185, 129, 0.06);
+              cursor: pointer;
+            "
+            onclick="switchAdminTab('admTabDeals')"
+          >
+            <div class="label" style="color: #6ee7b7">💰 اشترى / حجز</div>
+            <div class="val" id="admKpiDeals" style="color: var(--success)">
+              0
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">🔥 مهتم / مشروع آخر</div>
+            <div class="val" id="admKpiFollowups" style="color: var(--purple)">
+              0
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-tabs">
+          <button
+            class="admin-tab-btn active"
+            data-tab="admTabRadar"
+            onclick="switchAdminTab('admTabRadar', this)"
+          >
+            <span>📡 1. الرادار الحي (الحاضرين)</span>
+          </button>
+          <button
+            class="admin-tab-btn"
+            data-tab="admTabNotAttended"
+            onclick="switchAdminTab('admTabNotAttended', this)"
+          >
+            <span>📵 2. عملاء لم يحضروا (الغائبين)</span>
+          </button>
+          <button
+            class="admin-tab-btn"
+            data-tab="admTabDeals"
+            onclick="switchAdminTab('admTabDeals', this)"
+          >
+            <span style="color: var(--success)">💰 3. المبيعات والحجوزات</span>
+          </button>
+          <button
+            class="admin-tab-btn"
+            data-tab="admTabExcelCenter"
+            onclick="switchAdminTab('admTabExcelCenter', this)"
+          >
+            <span>📥 4. مركز التصدير (PDF & الإكسيل)</span>
+          </button>
+          <button
+            class="admin-tab-btn"
+            data-tab="admTabSalesStats"
+            onclick="switchAdminTab('admTabSalesStats', this)"
+          >
+            <span>📊 5. إحصائيات السيلز</span>
+          </button>
+          <button
+            class="admin-tab-btn"
+            data-tab="admTabSettings"
+            onclick="handleSettingsTabClick(this)"
+          >
+            <span>🔑 6. الباسوردات والنسخ</span>
+          </button>
+        </div>
+
+        <!-- PAGE 1: RADAR -->
+        <div id="admTabRadar" class="adm-subtab">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                📡 رادار الحاضرين وتفصيل الكومشن والآراء لحظة بلحظة (<span
+                  id="admRadarCount"
+                  >0</span
+                >
+                عميل حاضر)
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <input
+                  type="text"
+                  id="admRadarSearch"
+                  class="form-control"
+                  placeholder="🔍 بحث بالعميل، الكود، الرقم، السيلز، أو الرأي..."
+                  style="width: 240px; padding: 7px 12px; font-size: 0.82rem"
+                  oninput="
+                    admRadarPage = 1;
+                    renderAdminRadarTable();
+                  "
+                />
+                <select
+                  id="admStatusFilter"
+                  class="form-control"
+                  style="width: 180px; padding: 7px 10px; font-size: 0.82rem"
+                  onchange="
+                    admRadarPage = 1;
+                    renderAdminRadarTable();
+                  "
+                >
+                  <option value="ALL">كل الحالات</option>
+                  <option value="LIVE_NOW">🟢 قاعد مع السيلز الآن</option>
+                  <option value="NO_SITTING">⏳ لم يقعد معه سيلز بعد</option>
+                  <option value="💰 اشترى (تعاقد)">💰 اشترى (تعاقد)</option>
+                  <option value="💳 دفع حجز">💳 دفع حجز</option>
+                  <option value="🔥 مهتم وعاوز متابعة">
+                    🔥 مهتم وعاوز متابعة
+                  </option>
+                  <option value="🏢 مهتم بمشروع آخر">🏢 مهتم بمشروع آخر</option>
+                  <option value="📅 تواصل لاحقاً">📅 تواصل لاحقاً</option>
+                  <option value="❌ لم يتم (استفسار فقط)">
+                    ❌ لم يتم (استفسار فقط)
+                  </option>
+                </select>
+                <button
+                  class="btn btn-success"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="copyAdminWhatsAppReport()"
+                >
+                  🟢 نسخ واتساب للحاضرين
+                </button>
+                <button
+                  class="btn btn-primary"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportFilteredMasterExcel()"
+                >
+                  📥 تحميل شيت الحاضرين إكسيل
+                </button>
+                <button
+                  class="btn btn-pdf"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportMasterPDF()"
+                >
+                  📄 طباعة PDF الحاضرين بالعرض
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>كود العميل والوقت</th>
+                    <th>بيانات العميل</th>
+                    <th>تفصيل أصل العميل والنص الأول (50% المتابعة)</th>
+                    <th>كارت العميل (الاهتمامات)</th>
+                    <th>النص الثاني (50% القعدة والبيع) + الرأي الكامل</th>
+                    <th>إجراءات (تعديل / حذف)</th>
+                  </tr>
+                </thead>
+                <tbody id="admRadarTbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div
+                id="admRadarPageInfo"
+                style="
+                  font-size: 0.8rem;
+                  font-weight: 800;
+                  color: var(--text-muted);
+                "
+              ></div>
+              <div style="display: flex; gap: 6px">
+                <button
+                  id="admRadarPrevBtn"
+                  class="btn btn-outline"
+                  style="padding: 6px 12px; font-size: 0.78rem"
+                  onclick="changeAdminRadarPage(-1)"
+                >
+                  ➡️ السابق
+                </button>
+                <button
+                  id="admRadarNextBtn"
+                  class="btn btn-outline"
+                  style="padding: 6px 12px; font-size: 0.78rem"
+                  onclick="changeAdminRadarPage(1)"
+                >
+                  التالي ⬅️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 2: ABSENT -->
+        <div id="admTabNotAttended" class="adm-subtab" style="display: none">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="color: #f87171">
+                📵 كشف العملاء الذين لم يحضروا المعرض حتى الآن (<span
+                  id="admAbsentCount"
+                  >0</span
+                >
+                عميل غائب)
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <input
+                  type="text"
+                  id="admAbsentSearch"
+                  class="form-control"
+                  placeholder="🔍 ابحث بالاسم أو الرقم أو الكود أو السيلز..."
+                  style="width: 240px; padding: 7px 12px; font-size: 0.82rem"
+                  oninput="
+                    admAbsentPage = 1;
+                    renderAdminNotAttendedTable();
+                  "
+                />
+                <button
+                  class="btn btn-success"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="copyNotAttendedWhatsAppReport()"
+                >
+                  🟢 نسخ واتساب
+                </button>
+                <button
+                  class="btn btn-primary"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportNotAttendedExcel()"
+                >
+                  📥 تحميل شيت إكسيل الغائبين
+                </button>
+                <button
+                  class="btn btn-pdf"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportNotAttendedPDF()"
+                >
+                  📄 طباعة PDF الغائبين
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>كود الدعوة</th>
+                    <th>المعرض</th>
+                    <th>اسم العميل</th>
+                    <th>رقم تليفون العميل</th>
+                    <th>السيلز صاحب الدعوة</th>
+                    <th>تاريخ ووقت إصدار الدعوة</th>
+                    <th>حالة الحضور بالمعرض</th>
+                  </tr>
+                </thead>
+                <tbody id="admAbsentTbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div
+                id="admAbsentPageInfo"
+                style="
+                  font-size: 0.8rem;
+                  font-weight: 800;
+                  color: var(--text-muted);
+                "
+              ></div>
+              <div style="display: flex; gap: 6px">
+                <button
+                  id="admAbsentPrevBtn"
+                  class="btn btn-outline"
+                  style="padding: 6px 12px; font-size: 0.78rem"
+                  onclick="changeAdminAbsentPage(-1)"
+                >
+                  ➡️ السابق
+                </button>
+                <button
+                  id="admAbsentNextBtn"
+                  class="btn btn-outline"
+                  style="padding: 6px 12px; font-size: 0.78rem"
+                  onclick="changeAdminAbsentPage(1)"
+                >
+                  التالي ⬅️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 3: DEALS -->
+        <div id="admTabDeals" class="adm-subtab" style="display: none">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="color: var(--success)">
+                💰 كشف المبيعات والحجوزات (التعاقدات الفعلية) (<span
+                  id="admDealsCount"
+                  >0</span
+                >
+                عميل)
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <button
+                  class="btn btn-primary"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportDealsExcel()"
+                >
+                  📥 تحميل شيت المبيعات (CSV)
+                </button>
+                <button
+                  class="btn btn-pdf"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportDealsPDF()"
+                >
+                  📄 طباعة PDF المبيعات
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>كود ووقت الدخول</th>
+                    <th>بيانات العميل والتليفون</th>
+                    <th>القرار النهائي</th>
+                    <th>تفاصيل البيعة (المشروع والمساحة)</th>
+                    <th>مستحق (50% المتابعة) النص الأول</th>
+                    <th>مستحق (50% القعدة والبيع) النص الثاني</th>
+                  </tr>
+                </thead>
+                <tbody id="admDealsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 4: EXPORT CENTER -->
+        <div id="admTabExcelCenter" class="adm-subtab" style="display: none">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" style="color: var(--gold)">
+                📥 مركز التصدير الموحد (تحميل PDF أو Excel)
+              </div>
+            </div>
+
+            <label
+              class="form-label"
+              style="color: var(--primary); font-size: 0.9rem"
+              >1️⃣ أولاً: اختر نوع التقرير الذي تريده بالضبط:</label
+            >
+            <div class="excel-types-grid">
+              <div
+                id="excelCard_ABSENT"
+                class="excel-type-card active"
+                onclick="selectExcelCenterType('ABSENT')"
+              >
+                <div class="type-title">
+                  <span>📵 1. تقرير الغائبين (لم يحضروا)</span>
+                  <span class="badge-danger" id="excelBadgeCount_ABSENT">0</span>
+                </div>
+                <div class="type-desc">
+                  كشف العملاء الذين صدرت لهم دعوات ولم يسجلوا دخول بالريسبشن.
+                </div>
+              </div>
+
+              <div
+                id="excelCard_ATTENDED"
+                class="excel-type-card"
+                onclick="selectExcelCenterType('ATTENDED')"
+              >
+                <div class="type-title">
+                  <span>✅ 2. تقرير الحاضرين الشامل</span>
+                  <span class="badge-success" id="excelBadgeCount_ATTENDED"
+                    >0</span
+                  >
+                </div>
+                <div class="type-desc">
+                  كل العملاء الحاضرين، تقسيمة النص الأول، كارت العميل، والنص الثاني.
+                </div>
+              </div>
+
+              <div
+                id="excelCard_DEALS"
+                class="excel-type-card"
+                onclick="selectExcelCenterType('DEALS')"
+              >
+                <div class="type-title">
+                  <span>💰 3. تقرير المبيعات والحجوزات</span>
+                  <span class="badge-success" id="excelBadgeCount_DEALS">0</span>
+                </div>
+                <div class="type-desc">
+                  المبيعات والحجوزات فقط (المشروع + المساحة + تقسيمة 50% / 50%).
+                </div>
+              </div>
+
+              <div
+                id="excelCard_ALL_INVITATIONS"
+                class="excel-type-card"
+                onclick="selectExcelCenterType('ALL_INVITATIONS')"
+              >
+                <div class="type-title">
+                  <span>📋 4. تقرير كل الدعوات (حضر/غاب)</span>
+                  <span class="badge-code" id="excelBadgeCount_ALL_INVITATIONS"
+                    >0</span
+                  >
+                </div>
+                <div class="type-desc">
+                  جميع الدعوات المصدرة للمعرض وحالة كل عميل (حضر أو لم يحضر).
+                </div>
+              </div>
+
+              <div
+                id="excelCard_SALES_SUMMARY"
+                class="excel-type-card"
+                onclick="selectExcelCenterType('SALES_SUMMARY')"
+              >
+                <div class="type-title">
+                  <span>📈 5. تقرير ملخص إنجاز السيلز</span>
+                  <span class="badge-gold" id="excelBadgeCount_SALES_SUMMARY"
+                    >0</span
+                  >
+                </div>
+                <div class="type-desc">
+                  ملخص الأرقام لكل سيلز: الدعوات، الحضور، الغياب، القعدات والمبيعات.
+                </div>
+              </div>
+            </div>
+
+            <div
+              style="
+                background: var(--bg-input);
+                border: 1.5px solid var(--border-light);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 14px;
+              "
+            >
+              <label
+                class="form-label"
+                style="color: var(--gold); font-size: 0.88rem"
+                >2️⃣ ثانياً: هل تريد التقرير مجمع لكل السيلز أم لسيلز محدد لوحده؟</label
+              >
+              <div
+                style="
+                  display: grid;
+                  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                  gap: 10px;
+                  align-items: center;
+                "
+              >
+                <button
+                  type="button"
+                  id="excelScopeAllSalesBtn"
+                  class="btn btn-gold"
+                  onclick="setExcelCenterSalesScope('ALL')"
+                >
+                  🌐 الكل مجمع مع بعض في تقرير واحد
+                </button>
+                <select
+                  id="excelCenterSalesSelect"
+                  class="form-control"
+                  onchange="setExcelCenterSalesScope(this.value)"
+                ></select>
+              </div>
+            </div>
+
+            <div
+              id="excelCenterPreviewSummary"
+              style="
+                background: rgba(6, 182, 212, 0.12);
+                border: 1px solid rgba(6, 182, 212, 0.4);
+                border-radius: 10px;
+                padding: 12px;
+                margin-bottom: 14px;
+                font-size: 0.86rem;
+                font-weight: 800;
+                color: #fff;
+                text-align: center;
+              "
+            ></div>
+
+            <div
+              style="
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+                gap: 10px;
+              "
+            >
+              <button
+                type="button"
+                class="btn btn-pdf btn-block"
+                style="font-size: 0.96rem; padding: 14px"
+                onclick="downloadSelectedPDFFromCenter()"
+              >
+                📄 طباعة التقرير المختار PDF بالعرض
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary btn-block"
+                style="font-size: 0.96rem; padding: 14px"
+                onclick="downloadSelectedExcelFromCenter()"
+              >
+                📥 تحميل شيت الإكسيل المختار (CSV)
+              </button>
+              <button
+                type="button"
+                class="btn btn-success btn-block"
+                style="font-size: 0.96rem; padding: 14px"
+                onclick="copySelectedReportWhatsAppFromCenter()"
+              >
+                🟢 نسخ التقرير المختار للواتساب
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 5: SALES STATS -->
+        <div id="admTabSalesStats" class="adm-subtab" style="display: none">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                📊 جدول إنجاز السيلز الشامل (الدعوات + الحضور + الغياب + القعدات)
+              </div>
+              <div style="display: flex; gap: 8px">
+                <button
+                  class="btn btn-pdf"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportSalesTeamSummaryPDF()"
+                >
+                  📄 طباعة PDF
+                </button>
+                <button
+                  class="btn btn-primary"
+                  style="padding: 7px 12px; font-size: 0.8rem"
+                  onclick="exportSalesTeamSummaryExcel()"
+                >
+                  📥 تحميل إكسيل
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الكود</th>
+                    <th>اسم السيلز</th>
+                    <th>حالته في القعدة</th>
+                    <th>الدعوات المصدرة</th>
+                    <th>✅ حضر من دعواته</th>
+                    <th style="color: #f87171">📵 لم يحضروا (غائبين)</th>
+                    <th>حضر له (نص أول 50%)</th>
+                    <th>قعد معهم (نص ثاني 50%)</th>
+                    <th>🟢 قاعد حالياً</th>
+                    <th>💰 اشترى / حجز</th>
+                    <th>🔥 مهتم / متابعة</th>
+                    <th>تصدير فردي</th>
+                  </tr>
+                </thead>
+                <tbody id="admSalesStatsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 6: PASSWORDS & BACKUP -->
+        <div id="admTabSettings" class="adm-subtab" style="display: none">
+          <div
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+              gap: 14px;
+            "
+          >
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  🔑 باسوردات المعارض (ريسبشن & سيلز)
+                </div>
+              </div>
+              <div id="admPasswordsList"></div>
+              <button
+                class="btn btn-gold btn-block"
+                onclick="saveAdminPasswords()"
+              >
+                💾 حفظ جميع الباسوردات في السحابة
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">⚙️ إعدادات المعارض والنسخ الاحتياطي</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">إضافة معرض جديد:</label>
+                <div style="display: flex; gap: 8px">
+                  <input
+                    type="text"
+                    id="admNewExhName"
+                    class="form-control"
+                    placeholder="اسم المعرض الجديد..."
+                  />
+                  <button class="btn btn-primary" onclick="adminAddExhibition()">
+                    + إضافة
+                  </button>
+                </div>
+              </div>
+              <hr
+                style="
+                  border: 0;
+                  border-top: 1px solid var(--border);
+                  margin: 14px 0;
+                "
+              />
+              <div class="form-group">
+                <label class="form-label">رابط قاعدة بيانات Firebase:</label>
+                <input
+                  type="text"
+                  id="admFirebaseUrlInput"
+                  class="form-control"
+                  dir="ltr"
+                />
+              </div>
+              <button
+                class="btn btn-outline btn-block"
+                style="margin-bottom: 16px"
+                onclick="saveFirebaseUrlSetting()"
+              >
+                💾 تحديث رابط قاعدة البيانات
+              </button>
+
+              <hr
+                style="
+                  border: 0;
+                  border-top: 1px solid var(--border);
+                  margin: 14px 0;
+                "
+              />
+              <button
+                type="button"
+                class="btn btn-success btn-block"
+                style="margin-bottom: 10px"
+                onclick="downloadReceptionFullBackupJSON()"
+              >
+                📥 تحميل نسخة احتياطية كاملة للمعرض (Backup JSON)
+              </button>
+              <div class="form-group" style="margin-bottom: 0">
+                <label class="form-label" style="font-size: 0.78rem"
+                  >📤 استعادة نسخة احتياطية من ملف (Restore JSON):</label
+                >
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  class="form-control"
+                  onchange="restoreReceptionFullBackupJSON(event)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="dev-footer">
+        ⚡ Developed by
+        <a
+          href="https://mohhamedallam12345-ops.github.io/Ny-profile/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ENG/ M.Allam ↗
+        </a>
+      </footer>
+    </div>
+
+    <!-- Print Container -->
+    <div id="printArea"></div>
+
+    <!-- Password Modal -->
+    <div id="passwordModal" class="modal-overlay">
+      <div class="modal-box" style="max-width: 370px">
+        <h3 id="modalTitle" style="color: var(--gold); margin-bottom: 6px">
+          🔒 إدخال كلمة المرور
+        </h3>
+        <p
+          id="modalSubtitle"
+          style="
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+          "
+        ></p>
+        <input
+          type="password"
+          id="modalPasswordInput"
+          class="form-control"
+          placeholder="اكتب الباسورد هنا..."
+          dir="ltr"
+          style="margin-bottom: 14px; text-align: center; font-size: 18px"
+          onkeydown="if (event.key === 'Enter') verifyModePassword();"
+        />
+        <div style="display: flex; gap: 8px">
+          <button
+            class="btn btn-gold"
+            style="flex: 1"
+            onclick="verifyModePassword()"
+          >
+            دخول ✅
+          </button>
+          <button
+            class="btn btn-outline"
+            style="flex: 1"
+            onclick="closePasswordModal()"
+          >
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Edit Checkin Modal -->
+    <div id="editCheckinModal" class="modal-overlay">
+      <div class="modal-box">
+        <h3 style="color: var(--primary); margin-bottom: 10px">
+          ✏️ تعديل بيانات العميل والسيلز المتابع (50% الأولى)
+        </h3>
+        <input type="hidden" id="editCheckinIdInput" />
+
+        <div class="form-group">
+          <label class="form-label">اسم العميل:</label>
+          <input type="text" id="editClientNameInput" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">رقم تليفون العميل:</label>
+          <input
+            type="tel"
+            id="editClientPhoneInput"
+            class="form-control"
+            dir="ltr"
+            style="text-align: right"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="color: var(--gold)"
+            >مستحق النص الأول (50% المتابعة):</label
+          >
+          <select id="editFirstSplitSelect" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">وصف سبب استحقاق النص الأول:</label>
+          <input type="text" id="editFirstSplitTypeInput" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ملاحظات الريسبشن:</label>
+          <input type="text" id="editRecNotesInput" class="form-control" />
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 14px">
+          <button
+            type="button"
+            id="saveEditCheckinBtn"
+            class="btn btn-success"
+            style="flex: 1"
+            onclick="saveAdminEditedCheckin()"
+          >
+            💾 حفظ التعديل بالسحابة
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline"
+            style="flex: 1"
+            onclick="closeEditCheckinModal()"
+          >
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/exhibitions-core.js"></script>
+    <script src="js/exhibitions-admin.js"></script>
+  </body>
+</html>
